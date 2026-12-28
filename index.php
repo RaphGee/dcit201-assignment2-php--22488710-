@@ -1,31 +1,31 @@
 <?php
 declare(strict_types=1);
 
-require_once 'MobileMoney.php';
-require_once 'CardPayment.php';
-require_once 'CashPayment.php';
-require_once 'BankTransfer.php';
-require_once 'checkout.php';
+require_once 'CsvExporter.php';
+require_once 'MarkdownExporter.php';
+require_once 'saveReport.php';
 
 header('Content-Type: text/plain');
 
-$methods = [
-    new MobileMoney(Network::MTN, "0241234567"),
-    new CardPayment("4111111111111234"),
-    new CashPayment(),
-    new BankTransfer("GCB Bank"),
+$rows = [
+    ["Student ID" => "11012345", "Name" => "Ama Mensah", "Score" => 85],
+    ["Student ID" => "11023456", "Name" => "Kofi Boateng", "Score" => 72],
+    ["Student ID" => "11034567", "Name" => "Esi Owusu", "Score" => 64],
 ];
 
-$totalFees = 0;
-foreach ($methods as $method) {
-    echo checkout($method, 200) . PHP_EOL;
-    $totalFees += $method->getFee(200);
+$date = date("Y-m-d");
+$exporters = [
+    new CsvExporter("Lab Scores", $date),
+    new MarkdownExporter("Lab Scores", $date),
+];
+
+foreach ($exporters as $exporter) {
+    echo $exporter->export($rows) . PHP_EOL;
+    echo "Saved: " . saveReport($exporter, $rows, "lab_scores") . PHP_EOL . PHP_EOL;
 }
 
-printf("Total fees: GHS %.2f" . PHP_EOL, $totalFees);
-
 try {
-    new MobileMoney(Network::Telecel, "12345");
-} catch (InvalidArgumentException $e) {
-    echo "Rejected: " . $e->getMessage() . PHP_EOL;
+    new ReportExporter("Lab Scores", $date);
+} catch (Error $e) {
+    echo $e->getMessage() . PHP_EOL;
 }
